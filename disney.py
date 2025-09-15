@@ -1,13 +1,11 @@
 import streamlit as st
 import requests
 import random
-
-# URL da API
+ 
 url = "https://api.disneyapi.dev/character"
 
 st.title("✨ Descubra qual personagem da Disney combina com você hoje ✨")
 
-# Escolha de energia/aventura
 n1 = st.radio(
     "Qual é o seu nível de energia para hoje?",
     [
@@ -19,7 +17,6 @@ n1 = st.radio(
     ]
 )
 
-# Dicionário de legendas baseado na energia
 legendas = {
     "1/10: Só quero descansar 😴": "Até os personagens da Disney sabem a hora de relaxar. Recarregue suas energias! 🌙",
     "3/10: Bem tranquilo 🌙": "Um dia calmo também pode ser mágico ✨",
@@ -28,7 +25,6 @@ legendas = {
     "10/10: Pronto para a aventura épica 🚀": "Você está no nível Disney de empolgação! Prepare-se para algo grandioso 🌟"
 }
 
-# Botão para buscar personagem aleatório
 if st.button("Mostrar personagem da Disney"):
     resposta = requests.get(url)
 
@@ -37,23 +33,19 @@ if st.button("Mostrar personagem da Disney"):
         personagens = dados.get("data", [])
 
         if personagens:
-            # Escolhe um personagem aleatório
             personagem = random.choice(personagens)
 
-            # Informações do personagem
+
             nome = personagem.get("name", "Nome desconhecido")
             filmes = personagem.get("films", [])
             tvshows = personagem.get("tvShows", [])
             imagem = personagem.get("imageUrl", None)
 
-            # Mostra o nome
             st.markdown(f"### 🎬 Personagem: {nome}")
 
-            # Mostra a imagem com legenda
             if imagem:
                 st.image(imagem, caption=f"{nome} — {legendas[n1]}")
 
-            # Mostra filmes e séries usando markdown
             st.markdown("**Filmes:**")
             if filmes:
                 for f in filmes:
