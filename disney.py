@@ -1,66 +1,61 @@
 import streamlit as st
 import requests
 import random
- 
-url = "https://api.disneyapi.dev/character"
 
-st.title("✨ Descubra qual personagem da Disney combina com você hoje ✨")
+def carregar_personagens(paginas=10):
+    personagens = []
+    for i in range(1, paginas + 1):
+        url = f"https://api.disneyapi.dev/character?page={i}"
+        resposta = requests.get(url)
+        if resposta.status_code == 200:
+            dados = resposta.json()
+            personagens.extend(dados.get("data", []))
+    return personagens
 
-n1 = st.radio(
-    "Qual é o seu nível de energia para hoje?",
-    [
-        "1/10: Só quero descansar 😴",
-        "3/10: Bem tranquilo 🌙",
-        "5/10: Normal, nada demais 😐",
-        "7/10: Cheio de energia ⚡",
-        "10/10: Pronto para a aventura épica 🚀"
-    ]
+st.title("🍿 Descubra um filme aleatório da Disney 🎬")
+
+st.markdown(
+    "Clique no botão abaixo e receba a sugestão de um **filme aleatório** da Disney, "
+    "junto com os personagens relacionados ✨"
 )
 
-legendas = {
-    "1/10: Só quero descansar 😴": "Até os personagens da Disney sabem a hora de relaxar. Recarregue suas energias! 🌙",
-    "3/10: Bem tranquilo 🌙": "Um dia calmo também pode ser mágico ✨",
-    "5/10: Normal, nada demais 😐": "Às vezes, a magia está justamente na simplicidade 🎭",
-    "7/10: Cheio de energia ⚡": "Com essa disposição, qualquer aventura vira diversão 🎢",
-    "10/10: Pronto para a aventura épica 🚀": "Você está no nível Disney de empolgação! Prepare-se para algo grandioso 🌟"
-}
+if st.button("Sortear filme"):
+    personagens = carregar_personagens(paginas=10)
 
-if st.button("Mostrar personagem da Disney"):
-    resposta = requests.get(url)
+    if personagens:
+        todos_filmes = []
+        for p in personagens:
+            for f in p.get("films", []):
+                if f not in todos_filmes:
+                    todos_filmes.append(f)
 
-    if resposta.status_code == 200:
-        dados = resposta.json()
-        personagens = dados.get("data", [])
+        if todos_filmes:
 
-        if personagens:
-            personagem = random.choice(personagens)
+            filme = random.choice(todos_filmes)
+            st.markdown(f"## 🎥 Filme sorteado: **{filme}**")
 
+            relacionados = [p for p in personagens if filme in p.get("films", [])]
 
-            nome = personagem.get("name", "Nome desconhecido")
-            filmes = personagem.get("films", [])
-            tvshows = personagem.get("tvShows", [])
-            imagem = personagem.get("imageUrl", None)
+            if relacionados:
+                st.markdown(f"### 👥 Personagens relacionados ({len(relacionados)} encontrados):")
 
-            st.markdown(f"### 🎬 Personagem: {nome}")
+                tabela = "| Personagem |\n|---|\n"
+                for p in relacionados:
+                    tabela += f"| {p.get('name', 'Desconhecido')} |\n"
+                st.markdown(tabela)
 
-            if imagem:
-                st.image(imagem, caption=f"{nome} — {legendas[n1]}")
-
-            st.markdown("**Filmes:**")
-            if filmes:
-                for f in filmes:
-                    st.markdown(f"- {f}")
+                cols = st.columns(3)
+                for i, p in enumerate(relacionados):
+                    nome = p.get("name", "Desconhecido")
+                    imagem = p.get("imageUrl", None)
+                    if imagem:
+                        with cols[i % 3]:
+                            st.image(imagem, caption=nome, width=200)
             else:
-                st.markdown("- Não disponível")
-
-            st.markdown("**Séries de TV:**")
-            if tvshows:
-                for t in tvshows:
-                    st.markdown(f"- {t}")
-            else:
-                st.markdown("- Não disponível")
-
+                st.markdown("❌ Nenhum personagem encontrado para este filme.")
         else:
-            st.markdown("Não foi possível encontrar personagens na API.")
+            st.markdown("❌ Não foi possível encontrar filmes na API.")
     else:
-        st.markdown("Não foi possível acessar a API da Disney.")
+        st.markdown("❌ Não foi possível carregar personagens da API.")
+
+st.set_page_config(page_title="Filmes Disney", page_icon="🐭")
